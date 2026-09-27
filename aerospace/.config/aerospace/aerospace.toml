@@ -13,6 +13,9 @@ persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
 # Mouse follows focus when focused monitor changes
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
+# Bounded diagnostics; stop with aerospace_diagnostics.py --stop.
+after-startup-command = ['exec-and-forget python3 "$HOME/.config/aerospace/aerospace_diagnostics.py" --watch']
+
 # Start AeroSpace at login
 start-at-login = true
 

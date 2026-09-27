@@ -8,11 +8,19 @@ import sys
 import tempfile
 import time
 
+sys.dont_write_bytecode = True
+from aerospace_diagnostics import record
+
 HIDDEN = 'macos_native_window_of_hidden_app'
 
 
 def command(*args):
-    return subprocess.check_output(args, text=True, timeout=5).strip()
+    try:
+        return subprocess.check_output(args, text=True, stderr=subprocess.PIPE, timeout=5).strip()
+    except subprocess.CalledProcessError as error:
+        if error.stderr:
+            sys.stderr.write(error.stderr)
+        raise
 
 
 def workspace():
@@ -45,14 +53,17 @@ def toggle():
     target = workspace()
     notes = windows()
     if not notes:
+        record('toggle_action', action='launch', workspace=target)
         command('open', '-a', 'Stickies')
         return
 
     if any(row[1] == target and row[2] != HIDDEN for row in notes):
+        record('toggle_action', action='hide', workspace=target, notes=notes)
         set_visible(False)
         wait_for_layout(HIDDEN)
         return
 
+    record('toggle_action', action='show', workspace=target, notes=notes)
     set_visible(True)
     # Moving hidden windows can resize them; preserve the floating-layout wait.
     notes = wait_for_layout('floating')
@@ -70,8 +81,20 @@ def main():
     # Keep the inode: unlinking a lock file lets queued callers lock different files.
     fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, 'w') as handle:
+        started = time.monotonic()
+        record('toggle_requested')
         fcntl.flock(handle, fcntl.LOCK_EX)
-        toggle()
+        record('toggle_start', wait_ms=round((time.monotonic() - started) * 1000))
+        try:
+            toggle()
+        except Exception as error:
+            stderr = getattr(error, 'stderr', None)
+            if isinstance(stderr, bytes):
+                stderr = stderr.decode(errors='replace')
+            record('toggle_error', error=str(error), stderr=stderr)
+            raise
+        finally:
+            record('toggle_end', duration_ms=round((time.monotonic() - started) * 1000))
 
 
 if __name__ == '__main__':
