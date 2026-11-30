@@ -1,0 +1,39 @@
+#!/bin/sh
+
+# One session per active project, each with a terminal and a primary window
+# in the project root. Existing sessions are left untouched.
+# Format: "<session>|<path>"
+PROJECTS="
+valorune|$HOME/Documents/valorune
+valorune-labs|$HOME/Documents/valorune-labs
+careerops|$HOME/Documents/career-ops
+"
+
+FIRST=""
+for entry in $PROJECTS
+do
+	session=${entry%%|*}
+	dir=${entry#*|}
+	[ -n "$FIRST" ] || FIRST=$session
+
+	if tmux has-session -t "=$session" 2>/dev/null
+	then
+		echo "exists:  $session"
+	elif [ ! -d "$dir" ]
+	then
+		echo "missing: $session ($dir not found)" >&2
+	elif tmux new -d -s "$session" -n "zsh" -c "$dir" \
+		&& tmux neww -a -t "$session:zsh" -n "primary" -c "$dir" \
+		&& tmux select-window -t "$session:zsh"
+	then
+		echo "created: $session"
+	else
+		echo "failed:  $session" >&2
+	fi
+done
+
+# Outside tmux, attach to the first project; inside, stay where you are.
+if [ -z "$TMUX" ] && tmux has-session -t "=$FIRST" 2>/dev/null
+then
+	tmux attach -t "$FIRST"
+fi
