@@ -1,27 +1,18 @@
 #!/bin/sh
 
-# set session name
+# Session for editing dotfiles: the repo and the agent instructions repo.
 SESSION="dotfiles"
 
-SESSIONEXISTS=$(tmux ls | grep $SESSION)
-if [ "$SESSIONEXISTS" = "" ]
+if ! tmux has-session -t "=$SESSION" 2>/dev/null
 then
-	# create a new session with the session name
-	tmux new -d -s $SESSION -c $HOME/linux-dotfiles
+	tmux new -d -s "$SESSION" -n "dotfiles-zsh" -c "$HOME/linux-dotfiles"
+	tmux neww -a -t "$SESSION:dotfiles-zsh" -n "agent-dotfiles-zsh" -c "$HOME/Documents/agent-dotfiles"
+	tmux select-window -t "$SESSION:dotfiles-zsh"
+fi
 
-	# rename the first window
-	tmux rename-window -t $SESSION:1 "zsh"
-
-	# open vim in a new windows
-	# tmux neww -a -t $SESSION -n "vim-i3" -c $HOME/linux-dotfiles/i3/.config/i3/ "nvim ."
-	# tmux neww -a -t $SESSION -n "vim-aerospace" -c $HOME/linux-dotfiles/aerospace/ "nvim ."
-	tmux neww -a -t $SESSION -n "vim-yabai" -c $HOME/linux-dotfiles/yabai/.config/yabai/ "nvim ."
-	tmux neww -a -t $SESSION -n "vim-skhd" -c $HOME/linux-dotfiles/skhd/.config/skhd/ "nvim ."
-	tmux neww -a -t $SESSION -n "vim-nvim" -c $HOME/linux-dotfiles/nvim-kickstart/.config/nvim/ "nvim ."
-	# tmux neww -a -t $SESSION -n "vim-nvim" -c $HOME/linux-dotfiles/nvim/.config/nvim/ "nvim ."
-	tmux neww -a -t $SESSION -n "vim-alacritty" -c $HOME/linux-dotfiles/alacritty/.config/alacritty/ "nvim ."
-	tmux neww -a -t $SESSION -n "vim-tmux" -c $HOME/linux-dotfiles/tmux "nvim ."
-
-	# switch to the first window
-	tmux switch -t $SESSION:"zsh"
+if [ -n "$TMUX" ]
+then
+	tmux switch-client -t "$SESSION"
+else
+	tmux attach -t "$SESSION"
 fi
