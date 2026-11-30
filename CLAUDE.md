@@ -90,7 +90,7 @@ git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ${ZSH_CUSTOM:-$
 - Vim-style pane navigation (h/j/k/l)
 - Window switching with Alt+h/l
 - Custom scripts in `.scripts/` for project-specific tmux sessions
-- Scripts follow pattern: `<project>-tmux` (e.g., `dotfiles-tmux`, `studio-tmux`)
+- Scripts follow pattern: `<project>-tmux` (e.g., `dotfiles-tmux`)
 
 ### Zsh Configuration
 - Powerlevel10k theme with instant prompt
