@@ -1,0 +1,31 @@
+#!/bin/sh
+
+# One Rex session per active project, each with a zsh and a primary tab in
+# the project root. Existing sessions are left untouched. Rex restores
+# sessions across restarts, so this is needed only to create them.
+# Format: "<session>|<path>"
+PROJECTS="
+valorune|$HOME/Documents/valorune
+valorune-labs|$HOME/Documents/valorune-labs
+careerops|$HOME/Documents/career-ops
+"
+
+for entry in $PROJECTS
+do
+	session=${entry%%|*}
+	dir=${entry#*|}
+
+	if rex ls --json | grep -q "\"label\": \"$session\""
+	then
+		echo "exists:  $session"
+	elif [ ! -d "$dir" ]
+	then
+		echo "missing: $session ($dir not found)" >&2
+	elif rex new "$session" --cwd "$dir" --window zsh >/dev/null \
+		&& rex window new -s "$session" primary --cwd "$dir" --focus=false >/dev/null
+	then
+		echo "created: $session"
+	else
+		echo "failed:  $session" >&2
+	fi
+done
