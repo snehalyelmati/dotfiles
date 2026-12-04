@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# One Rex session per active project, each with a zsh and a primary tab in
+# One Rex session per active project, each with a project and an orch tab in
 # the project root. Existing sessions are left untouched. Rex restores
 # sessions across restarts, so this is needed only to create them.
 # Format: "<session>|<path>"
@@ -21,8 +21,8 @@ do
 	elif [ ! -d "$dir" ]
 	then
 		echo "missing: $session ($dir not found)" >&2
-	elif rex new "$session" --cwd "$dir" --window zsh >/dev/null \
-		&& rex window new -s "$session" primary --cwd "$dir" --focus=false >/dev/null
+	elif rex new "$session" --cwd "$dir" --window project >/dev/null \
+		&& rex window new -s "$session" orch --cwd "$dir" --focus=false >/dev/null
 	then
 		echo "created: $session"
 	else
