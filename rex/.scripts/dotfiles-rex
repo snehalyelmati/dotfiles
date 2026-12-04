@@ -1,0 +1,16 @@
+#!/bin/sh
+
+# Session for editing dotfiles: the repo and the agent instructions repo.
+# Rex restores sessions across restarts, so this is needed only to create it.
+SESSION="dotfiles"
+
+if rex ls --json | grep -q "\"label\": \"$SESSION\""
+then
+	echo "exists:  $SESSION"
+elif rex new "$SESSION" --cwd "$HOME/linux-dotfiles" --window dotfiles-zsh >/dev/null \
+	&& rex window new -s "$SESSION" agent-dotfiles-zsh --cwd "$HOME/Documents/agent-dotfiles" --focus=false >/dev/null
+then
+	echo "created: $SESSION"
+else
+	echo "failed:  $SESSION" >&2
+fi

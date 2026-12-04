@@ -14,7 +14,7 @@ The repository contains modular configuration directories, each representing a s
   - `nvim-kickstart/` - Neovim configuration based on kickstart.nvim
   - `vim/` - Legacy Vim configuration
   - `tmux/` - Terminal multiplexer with custom scripts and keybindings
-  - `rex/` - Rex terminal multiplexer: `init.lua` keybindings (tmux-style ctrl+b prefix) and `projects-rex` session script
+  - `rex/` - Rex terminal multiplexer: `init.lua` keybindings (tmux-style ctrl+b prefix) and `projects-rex` and `dotfiles-rex` session scripts
   - `zsh/` - Shell configuration with Oh My Zsh, Powerlevel10k theme, and plugins
 
 - **macOS Window Management:**
