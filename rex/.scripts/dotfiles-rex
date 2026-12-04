@@ -7,8 +7,8 @@ SESSION="dotfiles"
 if rex ls --json | grep -q "\"label\": \"$SESSION\""
 then
 	echo "exists:  $SESSION"
-elif rex new "$SESSION" --cwd "$HOME/linux-dotfiles" --window dotfiles-zsh >/dev/null \
-	&& rex window new -s "$SESSION" agent-dotfiles-zsh --cwd "$HOME/Documents/agent-dotfiles" --focus=false >/dev/null
+elif rex new "$SESSION" --cwd "$HOME/linux-dotfiles" --window dotfiles >/dev/null \
+	&& rex window new -s "$SESSION" agent-dotfiles --cwd "$HOME/Documents/agent-dotfiles" --focus=false >/dev/null
 then
 	echo "created: $SESSION"
 else
