@@ -52,23 +52,17 @@
     # context                 # user@host
     dir                       # current directory
     vcs                       # git status
-    # command_execution_time  # previous command duration
+    virtualenv                # python virtual environment
+    context                   # user@host (root or SSH only)
+    command_execution_time    # previous command duration
     # =========================[ Line #2 ]=========================
     newline                   # \n
-    # virtualenv              # python virtual environment
     prompt_char               # prompt symbol
   )
 
-  # Right prompt segments.
-  typeset -g POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(
-    # =========================[ Line #1 ]=========================
-    command_execution_time    # previous command duration
-    virtualenv                # python virtual environment
-    context                   # user@host
-    time                      # current time
-    # =========================[ Line #2 ]=========================
-    newline                   # \n
-  )
+  # Right prompt segments. Kept empty: a right prompt pads line 1 to the full
+  # width, and the terminal rewraps it into stray lines when the window shrinks.
+  typeset -g POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=()
 
   # Basic style options that define the overall prompt look.
   typeset -g POWERLEVEL9K_BACKGROUND=                            # transparent background
@@ -118,6 +112,8 @@
   typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_FORMAT='d h m s'
   # Yellow previous command duration.
   typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_FOREGROUND=$yellow
+  # Grey "· " before the duration: · 1h 25m 7s
+  typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_PREFIX="%F{$grey}· "
 
   # Grey Git prompt. This makes stale prompts indistinguishable from up-to-date ones.
   typeset -g POWERLEVEL9K_VCS_FOREGROUND=$grey
