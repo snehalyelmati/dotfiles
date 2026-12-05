@@ -3,8 +3,9 @@
 -- Let programs that use ctrl+b themselves still receive it.
 rex.bind("ctrl+b>ctrl+b", "pane.send_key", { key = "ctrl+b" })
 
--- Tabs (tmux windows)
-rex.bind("ctrl+b>c", "client.tab.new")
+-- Tabs (tmux windows). ctrl+b c opens the tab after the current one, like
+-- tmux new-window -a; tab_after is defined at the end of the file.
+rex.bind("ctrl+b>c", "tab_after")
 rex.bind("alt+h", "client.tab.previous")
 rex.bind("alt+l", "client.tab.next")
 
@@ -27,6 +28,13 @@ rex.bind("ctrl+b>h", "pane.focus", { direction = "left" })
 rex.bind("ctrl+b>j", "pane.focus", { direction = "down" })
 rex.bind("ctrl+b>k", "pane.focus", { direction = "up" })
 rex.bind("ctrl+b>l", "pane.focus", { direction = "right" })
+
+-- Renames, zoom and balance (tmux , $ t z E)
+rex.bind("ctrl+b>,", "client.tab.rename")
+rex.bind("ctrl+b>shift+4", "session.rename")
+rex.bind("ctrl+b>t", "pane.rename")
+rex.bind("ctrl+b>z", "pane.zoom")
+rex.bind("ctrl+b>shift+e", "pane.balance")
 
 -- Config
 rex.bind("ctrl+b>r", "client.config.reload")
@@ -103,5 +111,50 @@ rex.action{
     local keep = {}
     for id in pairs(before) do keep[#keep + 1] = id end
     rex.exec.start({ REX_BIN, "-C", ctx.client_id, "do", "--args", rex.json.encode({ keep = keep, pick = pick }), "-e", CLEANUP }, { detach = true })
+  end,
+}
+
+-- New tab right after the current one, in the current pane's directory.
+rex.action{
+  name  = "tab_after",
+  title = "New Tab After Current",
+  category = "Tab",
+  run   = function(ctx)
+    local cwd
+    if ctx.block_id then
+      local r = rex.block.call("com.superlogical.terminal", "pwd", { block_id = ctx.block_id })
+      -- pwd is a file://host/path URL; cwd wants a plain path.
+      if r and r.pwd then
+        cwd = r.pwd:gsub("^file://[^/]*", ""):gsub("%%(%x%x)", function(h)
+          return string.char(tonumber(h, 16))
+        end)
+      end
+    end
+
+    local view = rex.session.view{}
+    local next_id
+    if view then
+      for i, w in ipairs(view.windows or {}) do
+        if w.window_id == view.active_window_id then
+          next_id = view.windows[i + 1] and view.windows[i + 1].window_id
+          break
+        end
+      end
+    end
+
+    local w, err = rex.session.new_window{
+      layout = rex.layout.block{
+        flavor  = "com.superlogical.terminal.shell",
+        options = { cwd = cwd },
+      },
+    }
+    if err ~= nil then error(err, 0) end
+    if next_id then
+      rex.session.move_window{ window_id = w.window_id, before_window_id = next_id }
+    end
+    -- The app keeps its own tab selection, so show the new tab there too.
+    -- Select it by ID: the app may not have seen the move yet.
+    rex.client.queue("session.select", { session_id = ctx.session_id, window_id = w.window_id })
+    return { window_id = w.window_id }
   end,
 }
