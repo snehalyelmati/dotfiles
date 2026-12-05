@@ -38,5 +38,70 @@ rex.bind("ctrl+b>w", "pane.go_to")
 -- Tabs, windows and sessions
 rex.bind("ctrl+b>x", "client.tab.close")
 rex.bind("cmd+w", "client.window.close")
-rex.bind("cmd+n", "client.window.new")
+rex.bind("cmd+n", "window_existing")
 rex.bind("shift+cmd+n", "session.new")
+
+-- A new window always creates a session in Rex. This action asks for an
+-- existing session first, opens the window on it, then closes the empty
+-- session the window created. Cancelling the picker creates nothing.
+local REX_BIN = (os.getenv("HOME") or "") .. "/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+local CLEANUP = [[
+local keep = {}
+for _, id in ipairs(rex.args.keep or {}) do keep[id] = true end
+local function new_sessions()
+  local res = rex.call("session.list", {})
+  local found = {}
+  for _, s in ipairs(res and res.sessions or {}) do
+    if not keep[s.session_id] then found[#found + 1] = s.session_id end
+  end
+  return found
+end
+-- Wait up to 5 s for the new window's session, so the window has focus.
+local found = {}
+for _ = 1, 50 do
+  found = new_sessions()
+  if #found > 0 then break end
+  rex.sleep(0.1)
+end
+if #found == 0 then return end
+rex.client.queue("session.select", { session_id = rex.args.pick })
+rex.sleep(0.5)
+for _, id in ipairs(found) do
+  rex.call("session.attach", { session_id = id })
+  rex.call("session.destroy", { session_id = id })
+end
+]]
+
+local function session_ids()
+  local res = rex.call("session.list", {})
+  local ids = {}
+  for _, s in ipairs(res and res.sessions or {}) do
+    ids[s.session_id] = s.label or s.session_id
+  end
+  return ids
+end
+
+rex.action{
+  name  = "window_existing",
+  title = "New Window on Existing Session",
+  category = "Window",
+  run   = function(ctx)
+    local before = session_ids()
+    local items = {}
+    for id, label in pairs(before) do
+      items[#items + 1] = { id = id, title = label }
+    end
+    table.sort(items, function(a, b) return a.title < b.title end)
+
+    local pick = rex.ui.pick{ title = "Open session in new window", items = items }
+    if not pick then return end
+
+    rex.client.queue("client.window.new")
+    -- rex.after doesn't exist in init.lua, so a detached rex script waits
+    -- for the window to open, switches it to the pick, and closes the
+    -- session the window created.
+    local keep = {}
+    for id in pairs(before) do keep[#keep + 1] = id end
+    rex.exec.start({ REX_BIN, "-C", ctx.client_id, "do", "--args", rex.json.encode({ keep = keep, pick = pick }), "-e", CLEANUP }, { detach = true })
+  end,
+}
