@@ -34,3 +34,9 @@ rex.bind("ctrl+b>r", "client.config.reload")
 -- Sessions: tmux-style pickers (cmd+k is taken by AeroSpace).
 rex.bind("ctrl+b>s", "session.switch")
 rex.bind("ctrl+b>w", "pane.go_to")
+
+-- Tabs, windows and sessions
+rex.bind("ctrl+b>x", "client.tab.close")
+rex.bind("cmd+w", "client.window.close")
+rex.bind("cmd+n", "client.window.new")
+rex.bind("shift+cmd+n", "session.new")
