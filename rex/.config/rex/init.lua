@@ -44,7 +44,7 @@ rex.bind("ctrl+b>s", "session.switch")
 rex.bind("ctrl+b>w", "pane.go_to")
 
 -- Tabs, windows and sessions
-rex.bind("ctrl+b>x", "client.tab.close")
+rex.bind("ctrl+b>x", "tab_close_left")
 rex.bind("cmd+w", "client.window.close")
 rex.bind("cmd+n", "window_existing")
 rex.bind("shift+cmd+n", "client.window.new")
@@ -165,5 +165,37 @@ rex.action{
     rex.exec.start({ REX_BIN, "-C", ctx.client_id, "do", "--args",
       rex.json.encode({ s = ctx.session_id, w = w.window_id }), "-e", RESELECT }, { detach = true })
     return { window_id = w.window_id }
+  end,
+}
+
+-- Close the current tab and focus the one on its left, like tmux, instead of
+-- the one that slides into its place. Closing the first tab focuses the new
+-- first tab.
+rex.action{
+  name  = "tab_close_left",
+  title = "Close Tab, Focus Left",
+  category = "Tab",
+  run   = function(ctx)
+    local view = rex.session.view{}
+    if not view then return end
+    local wins, target = view.windows or {}, nil
+    -- Closing the last tab ends the session, like tmux, and closes the app
+    -- window instead of leaving it on another session.
+    if #wins == 1 then
+      rex.call("session.destroy", { session_id = ctx.session_id })
+      rex.client.queue("client.window.close")
+      return
+    end
+    for i, w in ipairs(wins) do
+      if w.window_id == view.active_window_id then
+        target = wins[i - 1] or wins[i + 1]
+        break
+      end
+    end
+    if target then
+      rex.client.queue("session.select", { session_id = ctx.session_id, window_id = target.window_id })
+    end
+    -- undoable keeps the app's Undo Close working for about a minute.
+    rex.call("session.close_window", { session_id = ctx.session_id, window_id = view.active_window_id, undoable = true })
   end,
 }
