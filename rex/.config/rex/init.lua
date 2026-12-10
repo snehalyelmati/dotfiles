@@ -161,9 +161,12 @@ rex.action{
     -- Select it by ID: the app may not have seen the move yet.
     rex.client.queue("session.select", { session_id = ctx.session_id, window_id = w.window_id })
     -- The app may get the select before it knows the new tab and ignore it;
-    -- send it again shortly after.
-    rex.exec.start({ REX_BIN, "-C", ctx.client_id, "do", "--args",
-      rex.json.encode({ s = ctx.session_id, w = w.window_id }), "-e", RESELECT }, { detach = true })
+    -- send it again shortly after. Run without an app (rex do tab_after),
+    -- there is no client to send it to.
+    if ctx.client_id then
+      rex.exec.start({ REX_BIN, "-C", ctx.client_id, "do", "--args",
+        rex.json.encode({ s = ctx.session_id, w = w.window_id }), "-e", RESELECT }, { detach = true })
+    end
     return { window_id = w.window_id }
   end,
 }
