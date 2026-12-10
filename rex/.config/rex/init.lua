@@ -47,7 +47,7 @@ rex.bind("ctrl+b>w", "pane.go_to")
 rex.bind("ctrl+b>x", "client.tab.close")
 rex.bind("cmd+w", "client.window.close")
 rex.bind("cmd+n", "window_existing")
-rex.bind("shift+cmd+n", "session.new")
+rex.bind("shift+cmd+n", "client.window.new")
 
 -- A new window always creates a session in Rex. This action asks for an
 -- existing session first, opens the window on it, then closes the empty
@@ -115,6 +115,11 @@ rex.action{
 }
 
 -- New tab right after the current one, in the current pane's directory.
+local RESELECT = [[
+rex.sleep(0.2)
+rex.client.queue("session.select", { session_id = rex.args.s, window_id = rex.args.w })
+]]
+
 rex.action{
   name  = "tab_after",
   title = "New Tab After Current",
@@ -155,6 +160,10 @@ rex.action{
     -- The app keeps its own tab selection, so show the new tab there too.
     -- Select it by ID: the app may not have seen the move yet.
     rex.client.queue("session.select", { session_id = ctx.session_id, window_id = w.window_id })
+    -- The app may get the select before it knows the new tab and ignore it;
+    -- send it again shortly after.
+    rex.exec.start({ REX_BIN, "-C", ctx.client_id, "do", "--args",
+      rex.json.encode({ s = ctx.session_id, w = w.window_id }), "-e", RESELECT }, { detach = true })
     return { window_id = w.window_id }
   end,
 }
